@@ -1,16 +1,6 @@
 pandas
 numpy
-scipy
-scikit-learn
 matplotlib
 seaborn
-statsmodels
-openpyxl
 xlrd
-nbformat
-nbconvert
-pypdf
-pdfplumber
-beautifulsoup4
-ipython
 ipykernel
