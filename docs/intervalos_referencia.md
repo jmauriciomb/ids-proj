@@ -4,7 +4,7 @@
 
 Intervalos clínicos a usar no pré-processamento para transformar variáveis (faixas, classes por percentil). Não servem para detetar erros: um valor fora do intervalo normal é um doente real e mantém-se.
 
-**População: 2 a 19 anos.** Por indicação da professora, as crianças com menos de 2 anos ficam fora da análise. Nos dados em bruto são cerca de 3 990 registos (22%), com idade calculada a partir das datas; são excluídos no pré-processamento, depois de reparar a idade. Todos os intervalos abaixo começam, por isso, nos 2 anos.
+**População: 2 a 19 anos.** Por indicação da professora, as crianças com menos de 2 anos ficam fora da análise. Nos dados em bruto são 3 850 registos (21,5%), com idade calculada a partir das datas; são excluídos no pré-processamento, depois de reparar a idade. Todos os intervalos abaixo começam, por isso, nos 2 anos.
 
 | Tipo de intervalo | Pergunta | Fora do intervalo | Onde se usa |
 | --- | --- | --- | --- |
@@ -40,38 +40,7 @@ Classificar o IMC pelo percentil para a idade e o sexo, nunca com os cortes de a
 - **Pré-requisitos:** IMC recalculado a partir de peso e altura válidos, idade a partir das datas, sexo M/F.
 - **Fonte escolhida:** DGS/CDC. Como os menores de 2 anos saíram, a vantagem da OMS (cobrir os 0–2 anos) desaparece; a OMS (referência 2007, 5–19 anos) fica como alternativa se se preferir a referência usada no Brasil.
 
-## Pressão arterial — PPA
 
-Recalcular o PPA com o [Fourth Report (NHBPEP, 2004)](https://www.nhlbi.nih.gov/health-topics/fourth-report-on-diagnosis-evaluation-treatment-high-blood-pressure-in-children-and-adolescents), as tabelas que o hospital usou: os nomes das classes coincidem e, nos dados, nunca há PPA calculado fora dos 1–17 anos nem sem altura. A classe é a pior das duas pressões (PAS **ou** PAD), o que explica o sufixo PAS/PAD.
-
-| PPA | Critério (percentil de PAS ou PAD para sexo, idade e altura) |
-| --- | --- |
-| Normal | < P90 |
-| Pré-hipertensão | P90 a < P95, ou ≥ 120/80 mmHg em adolescentes mesmo abaixo do P90 |
-| HAS-1 | P95 a P99 + 5 mmHg |
-| HAS-2 | > P99 + 5 mmHg |
-
-- **Entradas da tabela:** sexo, idade em anos inteiros (a tabela vai de 1 a 17; no estudo usam-se 2–17) e percentil de altura (P5, P10, P25, P50, P75, P90, P95). O percentil de altura sai das curvas de estatura do CDC para a idade e o sexo.
-- **Fora da tabela:** maiores de 17 anos (os menores de 2 já foram excluídos) → *Not applicable*.
-- **Sem altura, sexo ou idade válidos** → missing (não há como classificar).
-- **Ficheiro:** `blood_pressure_children.pdf` (tabelas de rapazes e raparigas, 4 páginas). Passar para CSV com as colunas sexo, idade, percentil de PA, percentil de altura, PAS, PAD.
-- **Ganho esperado nos dados:** 2 158 registos dos 2–17 anos com PA, sexo e idade válidos e PPA em falta; 437 têm também altura e podem ser classificados de imediato.
-
-## FC — frequência cardíaca por idade
-
-Usar os percentis de Fleming et al. (Lancet, 2011), uma revisão sistemática com 143 346 crianças saudáveis. Proposta de classes: **bradicárdia** < P1, **normal** P1–P99, **taquicárdia** > P99 (P10 e P90 se se quiser um corte mais apertado). Valores em bpm, transcritos de [Kuan, Tabela 1-2](https://groups.csail.mit.edu/medg/ftp/kkuan/Kuan_Thesis.pdf), que reproduz a Web Table 5 do artigo.
-
-| Idade | P1 | P10 | P25 | Mediana | P75 | P90 | P99 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 2–3 anos | 76 | 92 | 100 | 110 | 119 | 128 | 142 |
-| 3–4 anos | 70 | 86 | 94 | 104 | 113 | 123 | 136 |
-| 4–6 anos | 65 | 81 | 89 | 98 | 108 | 117 | 131 |
-| 6–8 anos | 59 | 74 | 82 | 91 | 101 | 111 | 123 |
-| 8–12 anos | 52 | 67 | 75 | 84 | 93 | 103 | 115 |
-| 12–15 anos | 47 | 62 | 69 | 78 | 87 | 96 | 108 |
-| 15–18 anos | 43 | 58 | 65 | 73 | 83 | 92 | 104 |
-
-Acima dos 18 anos não há percentis: usar a linha 15–18 anos e dizer isso no relatório.
 
 ## Peso e altura — percentis de crescimento
 
@@ -83,17 +52,16 @@ Peso e altura isolados não precisam de classes próprias: o IMC já resume a re
 
 ## Intervalos plausíveis usados na raw data
 
-Só servem para detetar erros de registo e estão já no notebook 01 (`RANGES`). São escolhas nossas, deliberadamente largas; fora do intervalo → missing no pré-processamento.
+Só servem para detetar erros de registo (`RANGES` em `src/preprocessing.py`). São escolhas nossas, deliberadamente largas; fora do intervalo → missing no pré-processamento.
 
 | Variável | Mínimo | Máximo | Unidade |
 | --- | --- | --- | --- |
 | IDADE | 0 | 19 | anos |
-| Peso | 0 | 150 | kg |
-| Altura | 0 | 210 | cm |
-| IMC | 5 | 80 | kg/m² |
 | PA sistólica | 50 | 250 | mmHg |
 | PA diastólica | 30 | 150 | mmHg |
 | FC | 40 | 240 | bpm |
+
+**Peso, altura e IMC** não têm intervalo fixo (um valor plausível depende da idade e do sexo): são verificados com o z-score modificado do CDC (`cdc_modified_z`), com os cortes de valores biologicamente implausíveis do CDC — peso −5 a +8, altura −5 a +4, IMC −4 a +8. Fora dos cortes → missing. (O notebook 01 ainda mostra intervalos fixos para estas três variáveis, só como primeira contagem exploratória.)
 
 Regras entre variáveis: data de nascimento antes da consulta; PA diastólica ≤ sistólica. O limite de 0 anos na IDADE mantém-se: uma idade entre 0 e 2 não é um erro, é um registo fora da população, que se exclui num passo à parte.
 
