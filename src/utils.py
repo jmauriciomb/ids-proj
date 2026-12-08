@@ -9,11 +9,17 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_XLS = ROOT / "data" / "raw" / "UCMF_original.xls"
+CDC_DIR = ROOT / "data" / "cdc"
 
 # Intervalos plausíveis (min, max): fora -> erro de registo.
 RANGES = {
     "pa_sistolica": (50, 250), "pa_diastolica": (30, 150), "fc": (40, 240),
 }
+
+# faixas etárias (ICH E11), em anos: [2, 6), [6, 12), [12, 18), [18, 20)
+AGE_BINS = [2, 6, 12, 18, 20]
+AGE_LABELS = ["pre-escolar", "escolar", "adolescente", "adulto jovem"]
+
 
 
 def slugify(name: str) -> str:
@@ -84,3 +90,33 @@ def cdc_modified_z(values, age_years, sex, lms):
     x = values.values
     z = np.where(x > M, (x - M) / (sd2_above / 2), (x - M) / (sd2_below / 2))
     return pd.Series(z, index=values.index)
+
+# ---------------------------------------------------------------------------
+# Classes pediátricas: calculadas quando são precisas, não guardadas nos dados.
+# Fontes: docs/intervalos_referencia.md
+# ---------------------------------------------------------------------------
+
+
+def age_band(age_years):
+    """Faixa etária (ICH E11) de cada criança, como categoria ordenada."""
+    return pd.cut(age_years, bins=AGE_BINS, right=False, labels=AGE_LABELS)
+
+
+def bmi_class(bmi, age_years, sex):
+    """Classe de IMC pelo percentil para a idade e o sexo (DGS 2006 / CDC).
+
+    baixo peso < P5, normal P5-P85, excesso de peso P85-P95, obesidade >= P95.
+    bmi, age_years e sex são colunas do mesmo DataFrame; sex em "m"/"f".
+    """
+    ref = load_lms(CDC_DIR / "bmiagerev.csv")[["Sex", "Agemos", "P5", "P85", "P95"]]
+    key = pd.DataFrame({
+        "Sex": sex.map({"m": 1, "f": 2}).values,
+        "Agemos": (np.floor(age_years * 12) + 0.5).round(1).values,   # mês de idade, como na tabela
+    })
+    p = key.merge(ref, on=["Sex", "Agemos"], how="left")
+    p.index = bmi.index
+
+    # a primeira condição verdadeira dá a classe
+    labels = ["baixo peso", "normal", "excesso de peso", "obesidade"]
+    cls = np.select([bmi < p["P5"], bmi < p["P85"], bmi < p["P95"], bmi >= p["P95"]], labels, default=None)
+    return pd.Series(pd.Categorical(cls, categories=labels, ordered=True), index=bmi.index)
