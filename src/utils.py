@@ -21,6 +21,13 @@ AGE_BINS = [2, 6, 12, 18, 20]
 AGE_LABELS = ["pre-escolar", "escolar", "adolescente", "adulto jovem"]
 
 
+# FC normal por idade (Nelson Textbook of Pediatrics, 20th ed., "Normal vital signs according to age")
+HR_NORMAL = {      # idade mínima (anos): (FC mínima, FC máxima)
+    1: (70, 110),
+    3: (65, 110),
+    6: (60, 95),
+    12: (55, 85),
+}
 
 def slugify(name: str) -> str:
     """'PA SISTOLICA' -> 'pa_sistolica' (sem acentos, minúsculas, '_' entre palavras)."""
@@ -120,3 +127,12 @@ def bmi_class(bmi, age_years, sex):
     labels = ["baixo peso", "normal", "excesso de peso", "obesidade"]
     cls = np.select([bmi < p["P5"], bmi < p["P85"], bmi < p["P95"], bmi >= p["P95"]], labels, default=None)
     return pd.Series(pd.Categorical(cls, categories=labels, ordered=True), index=bmi.index)
+
+
+def hr_class(hr, age_years):
+    """FC baixa / normal / alta para a idade (Nelson)."""
+    band = pd.cut(age_years, [1, 3, 6, 12, np.inf], right=False, labels=list(HR_NORMAL))
+    low = band.map({a: lo for a, (lo, hi) in HR_NORMAL.items()}).astype(float)
+    high = band.map({a: hi for a, (lo, hi) in HR_NORMAL.items()}).astype(float)
+    cls = np.select([hr < low, hr > high], ["baixa", "alta"], "normal")
+    return pd.Series(pd.Categorical(cls, categories=["baixa", "normal", "alta"], ordered=True), index=hr.index)

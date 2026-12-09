@@ -1,146 +1,70 @@
 # Predicting Cardiac Diseases in Children — FDS/IDS
 
-Projeto de Introduction to Data Science (Mestrado em IA, FCUP).
+Projeto de Introduction to Data Science (Mestrado em IA, FCUP). Apresentação: 16 de dezembro de 2026.
 
-**Objetivo principal:** aplicar métodos de *feature importance* para ordenar as variáveis mais preditivas de patologia cardíaca (`NORMAL X ANORMAL`) em crianças e jovens dos 0 aos 19 anos (dados do Real Hospital Português, Brasil).
+**Objetivo principal:** aplicar métodos de *feature importance* para ordenar as variáveis mais preditivas de patologia
+cardíaca (`NORMAL X ANORMAL`) em crianças e jovens (dados do Real Hospital Português, Brasil).
 
+## Estrutura
 
-**Entregável**: Relatório com 5 secções: 
-- Raw data
-- Preprocessed data
-- Basic description
-- Analysis 
-- Discussion and Main Conclusions 
+| Pasta / ficheiro | Conteúdo |
+|---|---|
+| `notebooks/01_raw_data.ipynb` | Dados em bruto: tipos das variáveis, análise preliminar, lista de alterações |
+| `notebooks/02_preprocessing.ipynb` | Limpeza, missing values e transformações; grava os dados limpos |
+| `notebooks/03_description.ipynb` | Descrição dos dados limpos (sumários, histogramas, boxplots, categóricas) |
+| `notebooks/04_analysis.ipynb` | Análise bivariada e multivariada, modelos preditivos, comparação e conclusões |
+| `src/utils.py` | Funções comuns: leitura dos dados, datas, texto, z-score do CDC, faixa etária e classe de IMC |
+| `data/raw/` | Ficheiro original (`UCMF_original.xls`) |
+| `data/cdc/` | Tabelas LMS do CDC (peso, altura e IMC para a idade) |
+| `data/processed/` | Dados limpos (`clean.pkl`, `clean.csv`), gerados pelo 02 |
+| `results/figures/` | Figuras gravadas pelos notebooks |
+| `docs/` | Fontes dos intervalos pediátricos e documentos de apoio |
 
+Cada notebook começa com uma célula **Report** com todo o texto (organizado pelos pontos do enunciado); as restantes
+células têm só o título e o código.
 
+## Como correr
 
+```bash
+pip install -r requirements.txt
+```
 
-# Checklist do projeto
+Correr os notebooks por ordem: **01 → 02 → 03 → 04**. O 02 grava `data/processed/clean.pkl`, que o 03 e o 04 leem.
 
-## 1. Raw data 
+## Principais decisões
 
-### 1.1 Classificar as variáveis por tipo
-Usar os termos do enunciado: **interval-scaled, binary, nominal, ordinal, ratio-scaled**.
+**Pré-processamento (02)** — de 17 873 para **6 861** registos:
+- removidos: registos sem alvo, fora dos 2–19 anos, duplicados e sem sexo;
+- valores impossíveis -> missing (texto, zeros, BP e FC fora de intervalos plausíveis, peso/altura/IMC impossíveis
+  para a idade e sexo pelo z-score do CDC);
+- **missing values:** decide-se se têm significado pela forma como a variável é registada (porque pode estar vazia).
+  - sem significado (peso, altura, PA, FC, pulsos, B2, sopro): o registo é removido. **Nada é imputado**, para não
+    inventar dados clínicos;
+  - com significado: HDA1 -> indicador `hda_nao_registado`; HDA2 -> indicadores de sintomas a 0; MOTIVO1 ->
+    `nao_registado`; MOTIVO2 -> `nao_especificado`;
+- faixa etária e classe de IMC (intervalos pediátricos) não são guardadas: são calculadas com `age_band` e
+  `bmi_class` onde são precisas.
 
-- [ ] Tabela de tipos confirmada com os valores reais
+**Análise (04):**
+- bivariada: correlações de Spearman, regressão linear simples (peso ~ altura), V de Cramér;
+- multivariada: informação mútua, regressão logística múltipla, clustering (Gower + Ward, k = 3 pelo elbow);
+- pré-seleção: IMC e idade em vez de peso e altura; saem PPA, sexo e MOTIVO2;
+- modelos: árvore de decisão, SVM e Naive Bayes, com parâmetros escolhidos por validação cruzada no treino;
+- dois setups: **A** (todas as variáveis) e **B** (sem sopro e MOTIVO1, possível *data leakage*);
+- comparação no teste: accuracy, sensibilidade, especificidade, AUC e curvas ROC;
+- importância das variáveis: *permutation importance* por variável original;
+- ranking consolidado: rank de cada variável em cada método (MI, regressão logística, permutação) e ordenação pela mediana.
 
-### 1.2 Análise preliminar dos dados **em bruto**
-- [ ] Sumários das numéricas: média, mediana, desvio-padrão, min/max, percentis, IQR
-- [ ] Histogramas + densidade das numéricas
-- [ ] Boxplots das numéricas
-- [ ] Frequências + gráficos de barras das categóricas
-- [ ] % de missing por variável
-- [ ] Procurar categorias equivalentes escritas de forma diferente (`M`/`Masculino`, acentos, maiúsculas)
-- [ ] Procurar valores impossíveis: idades < 0 ou > 19, DN > Atendimento, peso/altura = 0, diastólica > sistólica, FC absurda
-- [ ] Verificar consistência: IDADE vs (Atendimento − DN), IMC vs Peso/Altura², PPA vs PA + sexo + idade
-- [ ] Verificar unidades da altura (cm vs m)
-- [ ] Contar linhas duplicadas e IDs repetidos
-- [ ] Procurar colunas constantes
-- [ ] Identificar outliers (e se parecem erro ou valor real)
+**Resultado principal:** o sopro é de longe a variável mais importante (AUC ≈ 0.93 no setup A). Sem sopro e MOTIVO1
+a AUC cai para ≈ 0.67, e a FC e o B2 passam a ser as variáveis mais úteis.
 
-### 1.3 Lista de alterações necessárias
-- [ ] Tabela final: problema · n.º de linhas afetadas · decisão tomada
+## Checklist (enunciado)
 
----
-
-## 2. Preprocessed data
-
-### 2.1 Limpeza
-- [ ] Uniformizar categorias com o mesmo significado
-- [ ] Corrigir valores espúrios quando possível (idade pelas datas, metros → cm); caso contrário → missing
-- [ ] Remover duplicados
-- [ ] Decidir, variável a variável, se o missing **tem significado** (ex.: `SOPRO` vazio = "sem sopro"?) — se sim, manter como categoria
-- [ ] Remover linhas/colunas com > 50% de missing **sem** significado
-- [ ] Imputar o restante missing (mediana/moda) e justificar
-- [ ] Remover colunas constantes
-- [ ] Remover o `ID`
-
-### 2.2 Outliers
-- [ ] Separar ruído/impossíveis (corrigir ou remover) de valores reais extremos (manter)
-- [ ] Se forem muitos: preferir standardização ou método IQR
-- [ ] Justificar cada decisão no relatório
-
-### 2.3 Transformação
-- [ ] Discretização / generalização (ex.: idade em faixas)
-- [ ] Escolher normalização `(x − min)/(max − min)` **ou** standardização `(x − μ)/σ` e justificar
-- [ ] Construção de features (IMC recalculado, idade calculada, pressão de pulso, …)
-
-### 2.4 Pesquisa de intervalos pediátricos (obrigatório)
-- [ ] **IDADE** em faixas pediátricas (recém-nascido · lactente · 1.ª infância · pré-escolar · escolar · adolescente), com fonte
-- [ ] **IMC** por percentil / z-score para idade e sexo — **não** usar cortes de adulto (18.5/25/30)
-  - OMS: padrões 0–5 anos + referência 2007 (5–19 anos)
-  - ou CDC (2–19 anos): < p5 · p5–p85 · p85–p95 · ≥ p95
-- [ ] Citar as fontes no relatório
-- [ ] (Opcional) Intervalos normais de FC e PA por idade
-
----
-
-## 3. Descrição básica dos dados limpos
-
-- [ ] Sumários, histogramas, boxplots, dispersão e densidade dos dados pré-processados
-- [ ] Distribuição do alvo (Normal vs Anormal) — as classes estão desequilibradas?
-- [ ] Comparação antes/depois da limpeza
-
----
-
-## 4. Análise 
-
-### 4.1 Bivariada
-Escolher o método conforme o tipo do par:
-
-| Par | Métodos |
-| --- | --- |
-| Numérica × numérica | Pearson, Spearman, Kendall, regressão linear simples |
-| Numérica × categórica | Point-biserial, Mann-Whitney / t-test, ANOVA / Kruskal-Wallis |
-| Categórica × categórica | Qui-quadrado, V de Cramér |
-| Qualquer × alvo | Regressão logística simples |
-
-- [ ] Correlações **Pearson**, **Spearman** e **Kendall** entre numéricas
-- [ ] Associação de cada variável com o alvo
-- [ ] Regressão bivariada
-- [ ] Identificar pares redundantes e decidir qual manter (ex.: só IMC em vez de peso + altura)
-- [ ] Notar que IMC/peso/altura não são linearmente relacionados → usar MI (4.2)
-
-### 4.2 Multivariada
-- [ ] Regressão múltipla (logística) + interpretação dos coeficientes / odds ratios
-- [ ] Informação mútua de cada variável com o alvo (categóricas tratadas como discretas)
-- [ ] MI múltipla para seleção de features relevantes e não redundantes (mRMR / JMI)
-- [ ] Clustering com dissimilaridade para dados mistos (**Gower** + hierárquico/PAM, ou **k-prototypes**)
-- [ ] Escolher n.º de clusters (silhouette / dendrograma)
-- [ ] Descrever cada grupo de pacientes (idade, IMC, PA, sopro, % Anormal, …)
-- [ ] (Opcional) PCA / análise fatorial
-- [ ] Pré-seleção final de features para os modelos, justificada
-
-### 4.3 Modelos preditivos
-- [ ] **Árvore de Decisão** (+ visualização da árvore)
-- [ ] **SVM**
-- [ ] **Rede Bayesiana** (a sério, não só Naive Bayes; variáveis discretizadas)
-- [ ] (Opcional) Random Forest, ensembles, redes neuronais
-- [ ] Mesmo protocolo para todos (mesmo split / mesma CV estratificada)
-- [ ] Pré-processamento dentro da CV (sem leakage)
-- [ ] Tuning de parâmetros com CV e justificação das escolhas
-
-### 4.4 Comparação dos modelos
-- [ ] Métricas: sensibilidade, especificidade, precisão, balanced accuracy, ROC-AUC, Precision-Recall
-- [ ] Curvas ROC e PR de todos os modelos
-- [ ] Matrizes de confusão
-- [ ] Justificar a métrica principal pelo domínio (falso negativo = doente não detetado)
-- [ ] Responder: **porque é que a taxa de erro não serve com classes desequilibradas?**
-
-### 4.5 Feature importance — objetivo principal
-- [ ] Importância por vários métodos: árvore / RF, **permutation importance**, coeficientes da logística, MI / mRMR, Markov blanket da Rede Bayesiana, (opcional) SHAP
-- [ ] Agregar por variável original (não por coluna one-hot)
-- [ ] Sem versões redundantes da mesma informação nos modelos
-- [ ] Ranking final consolidado (ex.: média dos ranks)
-- [ ] Testar modelos com e sem variáveis próximas do diagnóstico (`SOPRO`, `B2`, `MOTIVO`) para avaliar leakage
-
----
-
-## 5. Discussão e conclusões  
-- [ ] Variáveis mais preditivas e se fazem sentido clínico
-- [ ] Melhor modelo e porquê
-- [ ] Grupos de pacientes encontrados
-- [ ] Limitações: qualidade dos dados, missing, leakage, desequilíbrio de classes
-
-
-
+- [x] 1. Raw data: tipos das variáveis, análise preliminar, lista de alterações
+- [x] 2. Preprocessed data: limpeza, missing values, outliers, transformação, intervalos pediátricos
+- [x] 3. Basic description: sumários, histogramas, boxplots, densidade
+- [x] 4. Analysis: bivariada, multivariada, modelos preditivos, comparação
+- [x] 4. Analysis: cluster analysis
+- [x] Ranking consolidado das variáveis (objetivo principal)
+- [x] 5. Discussion and main conclusions
+- [ ] Correr todos os notebooks e confirmar que os números do report batem com os outputs
