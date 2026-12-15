@@ -13,16 +13,14 @@ cardíaca (`NORMAL X ANORMAL`) em crianças e jovens (dados do Real Hospital Por
 | `notebooks/02_preprocessing.ipynb` | Limpeza, missing values e transformações; grava os dados limpos |
 | `notebooks/03_description.ipynb` | Descrição dos dados limpos (sumários, histogramas, boxplots, categóricas) |
 | `notebooks/04_analysis.ipynb` | Análise bivariada e multivariada, modelos preditivos, comparação e conclusões |
-| `report/report.ipynb` | Report completo (texto e figuras incluídas no notebook), pela ordem do enunciado |
-| `report/report.html` | O mesmo report em HTML, com as figuras incluídas |
+| `report/report.ipynb` | **Report completo (texto e figuras) |
 | `src/utils.py` | Funções comuns: leitura dos dados, datas, texto, z-score do CDC, faixa etária e classe de IMC |
 | `data/raw/` | Ficheiro original (`UCMF_original.xls`) |
 | `data/cdc/` | Tabelas LMS do CDC (peso, altura e IMC para a idade) |
 | `data/processed/` | Dados limpos (`clean.pkl`, `clean.csv`), gerados pelo 02 |
 | `results/figures/` | Figuras gravadas pelos notebooks |
 
-Todo o texto (comentários e conclusões) está em `report/report.ipynb` (também em `.html`), organizado pelos
-pontos do enunciado; os notebooks têm só os títulos e o código.
+Todo o texto (comentários e conclusões) está em `report/report.ipynb`, organizado pelos pontos do enunciado; os notebooks têm só os títulos e o código.
 
 ## Como correr
 
