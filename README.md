@@ -13,15 +13,16 @@ cardíaca (`NORMAL X ANORMAL`) em crianças e jovens (dados do Real Hospital Por
 | `notebooks/02_preprocessing.ipynb` | Limpeza, missing values e transformações; grava os dados limpos |
 | `notebooks/03_description.ipynb` | Descrição dos dados limpos (sumários, histogramas, boxplots, categóricas) |
 | `notebooks/04_analysis.ipynb` | Análise bivariada e multivariada, modelos preditivos, comparação e conclusões |
+| `report/report.ipynb` | Report completo (texto e figuras), pela ordem do enunciado |
+| `report/report.html` | O mesmo report em HTML, com as figuras incluídas |
 | `src/utils.py` | Funções comuns: leitura dos dados, datas, texto, z-score do CDC, faixa etária e classe de IMC |
 | `data/raw/` | Ficheiro original (`UCMF_original.xls`) |
 | `data/cdc/` | Tabelas LMS do CDC (peso, altura e IMC para a idade) |
 | `data/processed/` | Dados limpos (`clean.pkl`, `clean.csv`), gerados pelo 02 |
 | `results/figures/` | Figuras gravadas pelos notebooks |
-| `docs/` | Fontes dos intervalos pediátricos e documentos de apoio |
 
-Cada notebook começa com uma célula **Report** com todo o texto (organizado pelos pontos do enunciado); as restantes
-células têm só o título e o código.
+Todo o texto (comentários e conclusões) está em `report/report.ipynb` (e `report/report.html`), organizado pelos
+pontos do enunciado; os notebooks têm só os títulos e o código.
 
 ## Como correr
 
@@ -47,24 +48,14 @@ Correr os notebooks por ordem: **01 → 02 → 03 → 04**. O 02 grava `data/pro
 
 **Análise (04):**
 - bivariada: correlações de Spearman, regressão linear simples (peso ~ altura), V de Cramér;
-- multivariada: informação mútua, regressão logística múltipla, clustering (Gower + Ward, k = 3 pelo elbow);
+- multivariada: informação mútua, regressão logística múltipla, clustering (Gower + Ward, k = 2 pelo silhouette);
 - pré-seleção: IMC e idade em vez de peso e altura; saem PPA, sexo e MOTIVO2;
 - modelos: árvore de decisão, SVM e Naive Bayes, com parâmetros escolhidos por validação cruzada no treino;
 - dois setups: **A** (todas as variáveis) e **B** (sem sopro e MOTIVO1, possível *data leakage*);
 - comparação no teste: accuracy, sensibilidade, especificidade, AUC e curvas ROC;
 - importância das variáveis: *permutation importance* por variável original;
-- ranking consolidado: rank de cada variável em cada método (MI, regressão logística, permutação) e ordenação pela mediana.
+- ranking final: média da queda de AUC (permutation importance) nos três modelos, em cada setup.
 
 **Resultado principal:** o sopro é de longe a variável mais importante (AUC ≈ 0.93 no setup A). Sem sopro e MOTIVO1
-a AUC cai para ≈ 0.67, e a FC e o B2 passam a ser as variáveis mais úteis.
+a AUC cai para 0.65–0.67, e a FC e o B2 passam a ser as variáveis mais úteis.
 
-## Checklist (enunciado)
-
-- [x] 1. Raw data: tipos das variáveis, análise preliminar, lista de alterações
-- [x] 2. Preprocessed data: limpeza, missing values, outliers, transformação, intervalos pediátricos
-- [x] 3. Basic description: sumários, histogramas, boxplots, densidade
-- [x] 4. Analysis: bivariada, multivariada, modelos preditivos, comparação
-- [x] 4. Analysis: cluster analysis
-- [x] Ranking consolidado das variáveis (objetivo principal)
-- [x] 5. Discussion and main conclusions
-- [ ] Correr todos os notebooks e confirmar que os números do report batem com os outputs
