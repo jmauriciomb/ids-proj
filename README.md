@@ -58,4 +58,3 @@ Correr os notebooks por ordem: **01 → 02 → 03 → 04**. O 02 grava `data/pro
 
 **Resultado principal:** o sopro é de longe a variável mais importante (AUC ≈ 0.93 no setup A). Sem sopro e MOTIVO1
 a AUC cai para 0.65–0.67, e a FC e o B2 passam a ser as variáveis mais úteis.
-
