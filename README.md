@@ -22,7 +22,7 @@ cardíaca (`NORMAL X ANORMAL`) em crianças e jovens (dados do Real Hospital Por
 | `data/processed/` | Dados limpos (`clean.pkl`, `clean.csv`), gerados pelo 02 |
 | `results/figures/` | Figuras gravadas pelos notebooks |
 
-Todo o texto (comentários e conclusões) está em `report/report.md` (também em `.ipynb` e `.html`), organizado pelos
+Todo o texto (comentários e conclusões) está em `report/report.ipynb`, organizado pelos
 pontos do enunciado; os notebooks têm só os títulos e o código.
 
 ## Como correr
