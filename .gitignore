@@ -1,8 +1,6 @@
 # --- Dados ---
-data/
-
-# Resultados
-results/
+data/*
+!data/cdc/
 
 # --- Python ---
 __pycache__/
